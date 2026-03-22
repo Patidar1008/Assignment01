@@ -1,0 +1,46 @@
+﻿@model IEnumerable<Assignment01.Models.Attendee>
+
+<h1>Attendees</h1>
+
+@if (ViewBag.EventTitle != null)
+{
+    <h4>@ViewBag.EventTitle</h4>
+}
+
+<p>
+    <a asp-controller="Attendees"
+       asp-action="Create"
+       asp-route-eventId="@ViewBag.EventId"
+       class="btn btn-primary">
+        Create New
+    </a>
+
+    <a asp-controller="EventManager"
+       asp-action="Index"
+       class="btn btn-secondary">
+        Back to Events
+    </a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.Email</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

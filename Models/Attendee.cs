@@ -1,8 +1,21 @@
-﻿namespace Assignment01.Models
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Assignment01.Models
 {
     public class Attendee
     {
-        public string Name { get; set; } = "";
-        public string Email { get; set; } = "";
+        [Key]
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+
+        [Required]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        public int EventId { get; set; }
+
+        public Event? Event { get; set; }
     }
 }

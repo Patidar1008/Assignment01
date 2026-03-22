@@ -1,6 +1,7 @@
-@model List<Assignment01.Models.Event>
+@model IEnumerable<Assignment01.Models.Event>
 
 <h1>Event Manager</h1>
+
 <p>Select an event to manage attendees.</p>
 
 <table class="table">
@@ -13,17 +14,17 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var ev in Model)
+        @foreach (var item in Model)
         {
             <tr>
-                <td>@ev.Title</td>
-                <td>@ev.Date.ToString("yyyy-MM-dd")</td>
-                <td>@ev.Location</td>
-                <td class="text-end">
-                    <a class="btn btn-primary"
-                       asp-controller="EventManager"
-                       asp-action="ManageAttendees"
-                       asp-route-id="@ev.Id">
+                <td>@item.Title</td>
+                <td>@item.Date.ToString("yyyy-MM-dd")</td>
+                <td>@item.Location</td>
+                <td>
+                    <a asp-controller="Attendees"
+                       asp-action="Index"
+                       asp-route-eventId="@item.Id"
+                       class="btn btn-primary">
                         Manage Attendees
                     </a>
                 </td>

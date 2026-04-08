@@ -1,58 +1,166 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Assignment01.Data;
 using Assignment01.Models;
 
 namespace Assignment01.Controllers
 {
-    public class EventManagerController : Controller
+    public class EventsController : Controller
     {
-        // Static list (acts like a database)
-        private static List<Event> _events = new List<Event>
-        {
-            new Event { Id = 1, Title = "Career Fair", Date = new DateTime(2026, 2, 1), Location = "Gym" },
-            new Event { Id = 2, Title = "Tech Talk", Date = new DateTime(2026, 2, 8), Location = "Auditorium" },
-            new Event { Id = 3, Title = "Hack Night", Date = new DateTime(2026, 2, 15), Location = "Library" }
-        };
+        private readonly AppDbContext _context;
 
-        // Event Manager Page
-        public IActionResult Index()
+        public EventsController(AppDbContext context)
         {
-            ViewData["Title"] = "Event Manager";
-            return View(_events);
+            _context = context;
         }
 
-        // GET: Manage Attendees
-        [HttpGet]
-        public IActionResult ManageAttendees(int id)
+        // Public event list
+        [AllowAnonymous]
+        public async Task<IActionResult> Index()
         {
-            var ev = _events.FirstOrDefault(e => e.Id == id);
-            if (ev == null)
-                return NotFound();
-
-            return View(ev);
+            var events = await _context.Events.ToListAsync();
+            return View(events);
         }
 
-        // POST: Sign up attendee
-        [HttpPost]
-        public IActionResult ManageAttendees(int id, Attendee attendee)
+        // Public event details
+        [AllowAnonymous]
+        public async Task<IActionResult> Details(int? id)
         {
-            var ev = _events.FirstOrDefault(e => e.Id == id);
-            if (ev == null)
-                return NotFound();
-
-            if (string.IsNullOrWhiteSpace(attendee.Name) || string.IsNullOrWhiteSpace(attendee.Email))
+            if (id == null)
             {
-                ViewData["Error"] = "Please enter Name and Email.";
-                return View(ev);
+                return NotFound();
             }
 
-            ev.Attendees.Add(new Attendee
-            {
-                Name = attendee.Name,
-                Email = attendee.Email
-            });
+            var evnt = await _context.Events
+                .Include(e => e.Attendees)
+                .FirstOrDefaultAsync(m => m.Id == id);
 
-            TempData["Success"] = "Attendee registered!";
-            return RedirectToAction("ManageAttendees", new { id = id });
+            if (evnt == null)
+            {
+                return NotFound();
+            }
+
+            return View(evnt);
+        }
+
+        // Organizer only
+        [Authorize(Roles = "Organizer")]
+        public IActionResult Create()
+        {
+            return View();
+        }
+
+        // Organizer only
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Organizer")]
+        public async Task<IActionResult> Create([Bind("Id,Title,Description,Date,Location")] Event evnt)
+        {
+            if (ModelState.IsValid)
+            {
+                _context.Add(evnt);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(evnt);
+        }
+
+        // Organizer only
+        [Authorize(Roles = "Organizer")]
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var evnt = await _context.Events.FindAsync(id);
+            if (evnt == null)
+            {
+                return NotFound();
+            }
+
+            return View(evnt);
+        }
+
+        // Organizer only
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Organizer")]
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Title,Description,Date,Location")] Event evnt)
+        {
+            if (id != evnt.Id)
+            {
+                return NotFound();
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(evnt);
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!EventExists(evnt.Id))
+                    {
+                        return NotFound();
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(evnt);
+        }
+
+        // Organizer only
+        [Authorize(Roles = "Organizer")]
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var evnt = await _context.Events
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (evnt == null)
+            {
+                return NotFound();
+            }
+
+            return View(evnt);
+        }
+
+        // Organizer only
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Organizer")]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var evnt = await _context.Events.FindAsync(id);
+
+            if (evnt != null)
+            {
+                _context.Events.Remove(evnt);
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        private bool EventExists(int id)
+        {
+            return _context.Events.Any(e => e.Id == id);
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Assignment01.Models
 {
@@ -15,8 +16,15 @@ namespace Assignment01.Models
         [StringLength(100)]
         public string Email { get; set; } = string.Empty;
 
+        [Required]
         public int EventId { get; set; }
 
+        [ForeignKey("EventId")]
         public Event? Event { get; set; }
+
+        public string? UserId { get; set; }
+
+        [ForeignKey("UserId")]
+        public ApplicationUser? User { get; set; }
     }
 }

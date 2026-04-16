@@ -13,36 +13,35 @@
     </p>
 }
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Title</th>
-            <th>Description</th>
-            <th>Date</th>
-            <th>Location</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.Title</td>
-                <td>@item.Description</td>
-                <td>@item.Date.ToShortDateString()</td>
-                <td>@item.Location</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id">View</a>
+<div class="row">
+    @foreach (var item in Model)
+    {
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                @if (!string.IsNullOrEmpty(item.BannerImageUrl))
+                {
+                    <img src="@item.BannerImageUrl"
+                         class="card-img-top"
+                         style="height:220px; object-fit:cover;"
+                         alt="Event Banner" />
+                }
+
+                <div class="card-body">
+                    <h5 class="card-title">@item.Title</h5>
+                    <p class="card-text">@item.Description</p>
+                    <p><strong>Date:</strong> @item.Date.ToString("f")</p>
+                    <p><strong>Location:</strong> @item.Location</p>
+                    <p><strong>Attendees:</strong> @item.Attendees.Count</p>
+
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info">View Details</a>
 
                     @if (User.IsInRole("Organizer"))
                     {
-                        <span> | </span>
-                        <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                        <span> | </span>
-                        <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger">Delete</a>
                     }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

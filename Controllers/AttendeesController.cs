@@ -1,11 +1,12 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Assignment01.Data;
+using Assignment01.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Assignment01.Data;
-using Assignment01.Models;
 
 namespace Assignment01.Controllers
 {
+    [Authorize(Roles = "Organizer")]
     public class AttendeesController : Controller
     {
         private readonly AppDbContext _context;
@@ -15,40 +16,35 @@ namespace Assignment01.Controllers
             _context = context;
         }
 
-        [Authorize(Roles = "Organizer")]
-        public IActionResult Add(int eventId)
+        public async Task<IActionResult> Add(int eventId)
         {
-            var attendee = new Attendee
-            {
-                EventId = eventId
-            };
-
-            return View("~/Views/Attendees/Add.cshtml", attendee);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Organizer")]
-        public async Task<IActionResult> Add([Bind("Id,Name,Email,EventId")] Attendee attendee)
-        {
-            if (ModelState.IsValid)
-            {
-                _context.Attendees.Add(attendee);
-                await _context.SaveChangesAsync();
-                return RedirectToAction("Details", "Events", new { id = attendee.EventId });
-            }
-
-            return View("~/Views/Attendees/Add.cshtml", attendee);
-        }
-
-        [Authorize(Roles = "Organizer")]
-        public async Task<IActionResult> Remove(int? id)
-        {
-            if (id == null)
+            var ev = await _context.Events.FindAsync(eventId);
+            if (ev == null)
             {
                 return NotFound();
             }
 
+            ViewBag.EventId = eventId;
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Add(Attendee attendee)
+        {
+            if (!ModelState.IsValid)
+            {
+                ViewBag.EventId = attendee.EventId;
+                return View(attendee);
+            }
+
+            _context.Attendees.Add(attendee);
+            await _context.SaveChangesAsync();
+            return RedirectToAction("Details", "Events", new { id = attendee.EventId });
+        }
+
+        public async Task<IActionResult> Remove(int id)
+        {
             var attendee = await _context.Attendees
                 .Include(a => a.Event)
                 .FirstOrDefaultAsync(a => a.Id == id);
@@ -58,16 +54,14 @@ namespace Assignment01.Controllers
                 return NotFound();
             }
 
-            return View("~/Views/Attendees/Remove.cshtml", attendee);
+            return View(attendee);
         }
 
         [HttpPost, ActionName("Remove")]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Organizer")]
         public async Task<IActionResult> RemoveConfirmed(int id)
         {
             var attendee = await _context.Attendees.FindAsync(id);
-
             if (attendee == null)
             {
                 return NotFound();

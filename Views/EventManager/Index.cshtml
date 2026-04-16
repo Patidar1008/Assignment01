@@ -1,0 +1,44 @@
+﻿@model IEnumerable<Assignment01.Models.Event>
+
+@{
+    ViewData["Title"] = "Events";
+}
+
+<h1>Events</h1>
+
+@if (User.IsInRole("Organizer"))
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary">Create New Event</a>
+    </p>
+}
+
+<div class="row">
+    @foreach (var item in Model)
+    {
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                @if (!string.IsNullOrEmpty(item.BannerImageUrl))
+                {
+                    <img src="@item.BannerImageUrl" class="card-img-top" style="height:220px; object-fit:cover;" alt="Event Banner" />
+                }
+
+                <div class="card-body">
+                    <h5 class="card-title">@item.Title</h5>
+                    <p class="card-text">@item.Description</p>
+                    <p><strong>Date:</strong> @item.Date.ToString("f")</p>
+                    <p><strong>Location:</strong> @item.Location</p>
+                    <p><strong>Attendees:</strong> @item.Attendees.Count</p>
+
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info">View Details</a>
+
+                    @if (User.IsInRole("Organizer"))
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger">Delete</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

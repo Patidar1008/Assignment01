@@ -1,86 +1,153 @@
 ﻿@model Assignment01.Models.Event
+@using System.Security.Claims
 
 @{
     ViewData["Title"] = "Event Details";
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var isRegistered = Model.Attendees.Any(a => a.UserId == currentUserId);
+    var isOrganizer = User.IsInRole("Organizer");
 }
 
-<h1>Event Details</h1>
+<h1>@Model.Title</h1>
 
-<div>
-    <h4>@Model.Title</h4>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">Description</dt>
-        <dd class="col-sm-10">@Model.Description</dd>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
 
-        <dt class="col-sm-2">Date</dt>
-        <dd class="col-sm-10">@Model.Date.ToShortDateString()</dd>
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
 
-        <dt class="col-sm-2">Location</dt>
-        <dd class="col-sm-10">@Model.Location</dd>
-    </dl>
+<div id="organizerNotification" class="alert alert-warning d-none"></div>
+
+@if (!string.IsNullOrEmpty(Model.BannerImageUrl))
+{
+    <img src="@Model.BannerImageUrl"
+         alt="Banner"
+         class="img-fluid mb-3"
+         style="max-height:350px; object-fit:cover; width:100%;" />
+}
+
+<div class="mb-3">
+    <p><strong>Description:</strong> @Model.Description</p>
+    <p><strong>Date:</strong> @Model.Date.ToString("f")</p>
+    <p><strong>Location:</strong> @Model.Location</p>
+    <p><strong>Organizer:</strong> @(Model.Organizer?.Email ?? "N/A")</p>
+    <p><strong>Attendee Count:</strong> <span id="attendeeCount">@Model.Attendees.Count</span></p>
 </div>
-
-<div>
-    @if (User.IsInRole("Organizer"))
-    {
-        <a asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-        <span> | </span>
-        <a asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
-        <span> | </span>
-    }
-
-    <a asp-action="Index">Back to List</a>
-</div>
-
-<hr />
-<h3>Attendees</h3>
 
 @if (User.Identity != null && User.Identity.IsAuthenticated)
 {
-    if (Model.Attendees != null && Model.Attendees.Any())
+    @if (!isRegistered)
     {
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    @if (User.IsInRole("Organizer"))
-                    {
-                        <th></th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var attendee in Model.Attendees)
-                {
-                    <tr>
-                        <td>@attendee.Name</td>
-                        <td>@attendee.Email</td>
-                        @if (User.IsInRole("Organizer"))
-                        {
-                            <td>
-                                <a asp-controller="Attendees" asp-action="Remove" asp-route-id="@attendee.Id">Remove</a>
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <form asp-action="Register" method="post" class="mb-3">
+            <input type="hidden" name="eventId" value="@Model.Id" />
+            <button type="submit" class="btn btn-success">Register for this Event</button>
+        </form>
     }
     else
     {
-        <p>No attendees yet.</p>
-    }
-
-    @if (User.IsInRole("Organizer"))
-    {
-        <p>
-            <a asp-controller="Attendees" asp-action="Add" asp-route-eventId="@Model.Id" class="btn btn-primary">Add Attendee</a>
-        </p>
+        <form asp-action="Unregister" method="post" class="mb-3">
+            <input type="hidden" name="eventId" value="@Model.Id" />
+            <button type="submit" class="btn btn-danger">Unregister</button>
+        </form>
     }
 }
 else
 {
-    <p>Please log in to view attendee list.</p>
+    <div class="alert alert-info">Please log in to register for this event.</div>
+}
+
+<h3>Attendee List</h3>
+<ul id="attendeeList" class="list-group mb-4">
+    @foreach (var attendee in Model.Attendees.OrderBy(a => a.Name))
+    {
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>@attendee.Name (@attendee.Email)</span>
+
+            @if (isOrganizer)
+            {
+                <form asp-action="RemoveAttendeeByOrganizer" method="post" class="m-0">
+                    <input type="hidden" name="attendeeId" value="@attendee.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                </form>
+            }
+        </li>
+    }
+</ul>
+
+@if (isOrganizer)
+{
+    <h3>Add Attendee Manually</h3>
+    <form asp-action="AddAttendeeByOrganizer" method="post" class="mb-4">
+        <input type="hidden" name="eventId" value="@Model.Id" />
+
+        <div class="mb-2">
+            <label class="form-label">Name</label>
+            <input type="text" name="name" class="form-control" required />
+        </div>
+
+        <div class="mb-2">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Add Attendee</button>
+    </form>
+}
+
+<p>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</p>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+
+    <script>
+        const eventId = @Model.Id;
+        const isOrganizer = @(isOrganizer ? "true" : "false");
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/eventHub")
+            .build();
+
+        connection.on("ReceiveAttendeeUpdate", function (count, latestName, attendees) {
+            const countElement = document.getElementById("attendeeCount");
+            if (countElement) {
+                countElement.innerText = count;
+            }
+
+            const attendeeList = document.getElementById("attendeeList");
+            if (attendeeList) {
+                attendeeList.innerHTML = "";
+
+                attendees.forEach(function (a) {
+                    const li = document.createElement("li");
+                    li.className = "list-group-item";
+                    li.innerText = a.name + " (" + a.email + ")";
+                    attendeeList.appendChild(li);
+                });
+            }
+        });
+
+        connection.on("ReceiveOrganizerNotification", function (message) {
+            if (isOrganizer) {
+                const banner = document.getElementById("organizerNotification");
+                if (banner) {
+                    banner.classList.remove("d-none");
+                    banner.innerText = message;
+                }
+            }
+        });
+
+        connection.start()
+            .then(function () {
+                return connection.invoke("JoinEventGroup", eventId);
+            })
+            .catch(function (err) {
+                console.error(err.toString());
+            });
+    </script>
 }

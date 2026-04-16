@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Assignment01.Models
 {
@@ -21,6 +22,15 @@ namespace Assignment01.Models
         [StringLength(100)]
         public string Location { get; set; } = string.Empty;
 
-        public List<Attendee> Attendees { get; set; } = new List<Attendee>();
+        [StringLength(500)]
+        public string? BannerImageUrl { get; set; }
+
+        [Required]
+        public string OrganizerUserId { get; set; } = string.Empty;
+
+        [ForeignKey("OrganizerUserId")]
+        public ApplicationUser? Organizer { get; set; }
+
+        public List<Attendee> Attendees { get; set; } = new();
     }
 }

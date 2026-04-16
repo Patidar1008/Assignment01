@@ -1,16 +1,16 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Assignment01.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Assignment01.Models;
 
 namespace Assignment01.Data
 {
     public static class DbInitializer
     {
-        public static async Task SeedAsync(IServiceProvider serviceProvider)
+        public static async Task InitializeAsync(IServiceProvider serviceProvider)
         {
             var context = serviceProvider.GetRequiredService<AppDbContext>();
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
             await context.Database.MigrateAsync();
 
@@ -24,14 +24,14 @@ namespace Assignment01.Data
                 }
             }
 
-            string organizerEmail = "organizer@test.com";
-            string attendeeEmail = "attendee@test.com";
-            string password = "Password1!";
+            const string organizerEmail = "organizer@test.com";
+            const string attendeeEmail = "attendee@test.com";
+            const string password = "Test123!";
 
             var organizerUser = await userManager.FindByEmailAsync(organizerEmail);
             if (organizerUser == null)
             {
-                organizerUser = new IdentityUser
+                organizerUser = new ApplicationUser
                 {
                     UserName = organizerEmail,
                     Email = organizerEmail,
@@ -44,15 +44,11 @@ namespace Assignment01.Data
                     await userManager.AddToRoleAsync(organizerUser, "Organizer");
                 }
             }
-            else if (!await userManager.IsInRoleAsync(organizerUser, "Organizer"))
-            {
-                await userManager.AddToRoleAsync(organizerUser, "Organizer");
-            }
 
             var attendeeUser = await userManager.FindByEmailAsync(attendeeEmail);
             if (attendeeUser == null)
             {
-                attendeeUser = new IdentityUser
+                attendeeUser = new ApplicationUser
                 {
                     UserName = attendeeEmail,
                     Email = attendeeEmail,
@@ -65,27 +61,27 @@ namespace Assignment01.Data
                     await userManager.AddToRoleAsync(attendeeUser, "Attendee");
                 }
             }
-            else if (!await userManager.IsInRoleAsync(attendeeUser, "Attendee"))
-            {
-                await userManager.AddToRoleAsync(attendeeUser, "Attendee");
-            }
 
-            if (!context.Events.Any())
+            if (!context.Events.Any() && organizerUser != null)
             {
                 context.Events.AddRange(
                     new Event
                     {
                         Title = "Tech Conference 2026",
-                        Description = "Annual conference for software developers.",
-                        Date = new DateTime(2026, 4, 15),
-                        Location = "Ottawa"
+                        Description = "Annual conference for students and professionals.",
+                        Date = new DateTime(2026, 4, 20, 10, 0, 0),
+                        Location = "Ottawa",
+                        BannerImageUrl = "https://images.unsplash.com/photo-1511578314322-379afb476865",
+                        OrganizerUserId = organizerUser.Id
                     },
                     new Event
                     {
                         Title = "Career Fair",
-                        Description = "Meet employers and explore job opportunities.",
-                        Date = new DateTime(2026, 5, 10),
-                        Location = "Toronto"
+                        Description = "Meet employers and build professional connections.",
+                        Date = new DateTime(2026, 4, 25, 13, 0, 0),
+                        Location = "Toronto",
+                        BannerImageUrl = "https://images.unsplash.com/photo-1505373877841-8d25f7d46678",
+                        OrganizerUserId = organizerUser.Id
                     }
                 );
 
